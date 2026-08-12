@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta SDA Indonesia - IPS Kelas 8</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet CSS for Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        #map {
+            height: 500px;
+            width: 100%;
+            border-radius: 0.75rem;
+            z-index: 10;
+        }
+        .custom-div-icon {
+            background: transparent;
+            border: none;
+        }
+        .marker-pin {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid #fff;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        /* Custom Scrollbar for Chat */
+        #chat-box::-webkit-scrollbar {
+            width: 6px;
+        }
+        #chat-box::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        #chat-box::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 10px;
+        }
+        #chat-box::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        .typing-indicator span {
+            animation: blink 1.4s infinite both;
+            height: 6px;
+            width: 6px;
+            background: #3b82f6;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 1px;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink {
+            0% { opacity: .2; }
+            20% { opacity: 1; }
+            100% { opacity: .2; }
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Header -->
+    <nav class="bg-gradient-to-r from-blue-700 to-blue-500 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-earth-asia text-3xl text-yellow-300"></i>
+                    <div>
+                        <h1 class="font-bold text-lg leading-tight">Peta SDA Indonesia</h1>
+                        <p class="text-xs text-blue-100">IPS Kelas 8 - SMP Muhammadiyah 9 Jakarta</p>
+                    </div>
+                </div>
+                <div class="hidden md:block">
+                    <span class="bg-yellow-400 text-blue-900 text-xs font-bold px-3 py-1 rounded-full shadow-sm">
+                        <i class="fa-solid fa-graduation-cap mr-1"></i> Media Pembelajaran Interaktif
+                    </span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Column: Map & Filters -->
+            <div class="lg:col-span-2 space-y-4">
+                
+                <!-- Filter Section -->
+                <div class="bg-white p-4 rounded-xl shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-bold text-gray-700"><i class="fa-solid fa-filter text-blue-500 mr-2"></i>Filter Komoditas</h2>
+                        <p class="text-xs text-gray-500">Klik tombol untuk menyaring tambang di peta.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 justify-center" id="filter-buttons">
+                        <button onclick="filterMap('Semua')" class="filter-btn active bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300">Semua</button>
+                        <button onclick="filterMap('Emas')" class="filter-btn bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-semibold transition hover:bg-yellow-100 hover:text-yellow-700">Emas</button>
+                        <button onclick="filterMap('Batu Bara')" class="filter-btn bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-semibold transition hover:bg-gray-800 hover:text-white">Batu Bara</button>
+                        <button onclick="filterMap('Nikel')" class="filter-btn bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-semibold transition hover:bg-teal-100 hover:text-teal-700">Nikel</button>
+                        <button onclick="filterMap('Migas')" class="filter-btn bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-semibold transition hover:bg-blue-100 hover:text-blue-700">Migas</button>
+                    </div>
+                </div>
+
+                <!-- Map Container -->
+                <div class="bg-white p-2 rounded-xl shadow-md border border-gray-100 relative">
+                    <div id="map" class="z-10 relative"></div>
+                    <div class="absolute bottom-4 left-4 z-20 bg-white/90 backdrop-blur px-3 py-2 rounded-lg shadow-sm text-xs text-gray-600 font-medium">
+                        Sumber: Peta Persebaran Pertambangan (Materi IPS)
+                    </div>
+                </div>
+
+                <!-- Mini Quiz Section -->
+                <div class="bg-gradient-to-br from-yellow-50 to-orange-50 p-5 rounded-xl shadow-sm border border-yellow-100">
+                    <div class="flex items-center mb-3">
+                        <i class="fa-solid fa-gamepad text-orange-500 text-xl mr-2"></i>
+                        <h2 class="font-bold text-gray-800">Kuis Pintar IPS</h2>
+                    </div>
+                    <div id="quiz-container">
+                        <p id="quiz-question" class="text-sm text-gray-700 mb-4">Pilih provinsi yang merupakan penghasil tambang Aspal alam terbesar di Indonesia!</p>
+                        <div id="quiz-options" class="grid grid-cols-2 gap-2">
+                            <button onclick="checkAnswer('Papua', this)" class="bg-white border border-gray-200 py-2 rounded-lg text-sm hover:bg-orange-100 transition">Papua</button>
+                            <button onclick="checkAnswer('Sulawesi Tenggara', this)" class="bg-white border border-gray-200 py-2 rounded-lg text-sm hover:bg-orange-100 transition">Sulawesi Tenggara</button>
+                            <button onclick="checkAnswer('Kalimantan Timur', this)" class="bg-white border border-gray-200 py-2 rounded-lg text-sm hover:bg-orange-100 transition">Kalimantan Timur</button>
+                            <button onclick="checkAnswer('Jawa Barat', this)" class="bg-white border border-gray-200 py-2 rounded-lg text-sm hover:bg-orange-100 transition">Jawa Barat</button>
+                        </div>
+                        <p id="quiz-result" class="text-sm font-bold mt-3 hidden"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Gemini AI Assistant -->
+            <div class="bg-white rounded-xl shadow-md border border-gray-100 flex flex-col h-[700px] lg:h-auto overflow-hidden">
+                <!-- Chat Header -->
+                <div class="bg-blue-600 text-white p-4 flex items-center space-x-3">
+                    <div class="relative">
+                        <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-blue-600 text-xl">
+                            <i class="fa-solid fa-robot"></i>
+                        </div>
+                        <span class="absolute bottom-0 right-0 w-3 h-3 bg-green-400 border-2 border-blue-600 rounded-full"></span>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm">Asisten AI IPS</h3>
+                        <p class="text-xs text-blue-200">Tanya seputar SDA Tambang</p>
+                    </div>
+                </div>
+
+                <!-- Chat Box -->
+                <div id="chat-box" class="flex-1 p-4 overflow-y-auto bg-gray-50 flex flex-col space-y-4">
+                    <!-- AI Welcome Message -->
+                    <div class="flex items-start">
+                        <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0 mt-1">
+                            <i class="fa-solid fa-robot text-sm"></i>
+                        </div>
+                        <div class="ml-3 bg-white border border-gray-200 rounded-2xl rounded-tl-none px-4 py-2 shadow-sm text-sm text-gray-700 max-w-[85%]">
+                            Halo sobat tangguh SMP Muhammadiyah 9 Jakarta! 👋 <br><br>Saya Asisten AI IPS. Ada yang ingin kamu tanyakan tentang peta SDA di samping atau materi pertambangan di Indonesia?
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Input -->
+                <div class="p-3 bg-white border-t border-gray-100">
+                    <form id="chat-form" class="flex gap-2 relative">
+                        <input type="text" id="chat-input" class="w-full bg-gray-100 border-transparent focus:bg-white focus:ring-2 focus:ring-blue-400 focus:border-transparent rounded-full px-4 py-2.5 text-sm text-gray-700 outline-none transition" placeholder="Tulis pertanyaanmu di sini..." autocomplete="off">
+                        <button type="submit" class="bg-blue-600 text-white w-10 h-10 rounded-full flex items-center justify-center hover:bg-blue-700 transition flex-shrink-0 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-1">
+                            <i class="fa-solid fa-paper-plane text-sm"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        // ==========================================
+        // 1. DATA PERTAMBANGAN (Dari Dokumen Materi)
+        // ==========================================
+        const tambangData = [
+            { id: 1, nama: "Kepulauan Bangka Belitung", komoditas: "Timah", pt: "PT Timah Tbk", lat: -2.741, lng: 106.440, type: "Lainnya", color: "text-gray-500", icon: "fa-cubes" },
+            { id: 2, nama: "Tanjung Enim, Sumatera Selatan", komoditas: "Batu bara & gas", pt: "PTBA", lat: -3.738, lng: 103.791, type: "Batu Bara", color: "text-black", icon: "fa-fire" },
+            { id: 3, nama: "Blok Rokan, Riau", komoditas: "Migas", pt: "PT Pertamina Hulu Rokan", lat: 1.135, lng: 101.442, type: "Migas", color: "text-blue-600", icon: "fa-oil-well" },
+            { id: 4, nama: "Arun, Aceh", komoditas: "Migas", pt: "Lapangan Arun (historis)", lat: 5.210, lng: 97.104, type: "Migas", color: "text-blue-600", icon: "fa-oil-well" },
+            { id: 5, nama: "Solok & Sijunjung, Sumbar", komoditas: "Emas", pt: "Tambang rakyat", lat: -0.799, lng: 100.660, type: "Emas", color: "text-yellow-500", icon: "fa-coins" },
+            { id: 6, nama: "Pongkor, Bogor, Jabar", komoditas: "Emas", pt: "PT Antam", lat: -6.650, lng: 106.550, type: "Emas", color: "text-yellow-500", icon: "fa-coins" },
+            { id: 7, nama: "Cilacap, Jawa Tengah", komoditas: "Pasir besi", pt: "Bahan baku PT Krakatau Steel", lat: -7.733, lng: 109.000, type: "Lainnya", color: "text-gray-700", icon: "fa-hammer" },
+            { id: 8, nama: "Sangatta, Kalimantan Timur", komoditas: "Batu bara", pt: "PT Kaltim Prima Coal", lat: 0.490, lng: 117.550, type: "Batu Bara", color: "text-black", icon: "fa-fire" },
+            { id: 9, nama: "Tabalong, Kalsel", komoditas: "Batu bara", pt: "PT Adaro Indonesia", lat: -2.155, lng: 115.390, type: "Batu Bara", color: "text-black", icon: "fa-fire" },
+            { id: 10, nama: "Tayan, Kalimantan Barat", komoditas: "Bauksit", pt: "PT Antam", lat: -0.033, lng: 110.100, type: "Lainnya", color: "text-red-700", icon: "fa-mountain" },
+            { id: 11, nama: "Sorowako, Sulsel", komoditas: "Nikel", pt: "PT Vale Indonesia", lat: -2.533, lng: 121.350, type: "Nikel", color: "text-teal-600", icon: "fa-gem" },
+            { id: 12, nama: "Kolaka, Sultra", komoditas: "Nikel", pt: "PT Ceria Nugraha Indotama", lat: -4.050, lng: 121.600, type: "Nikel", color: "text-teal-600", icon: "fa-gem" },
+            { id: 13, nama: "Pulau Buton, Sultra", komoditas: "Aspal alam", pt: "PT Sarana Karya / WIKA", lat: -4.950, lng: 122.950, type: "Lainnya", color: "text-gray-900", icon: "fa-road" },
+            { id: 14, nama: "Batu Hijau, NTB", komoditas: "Tembaga & emas", pt: "PT Amman Mineral", lat: -8.833, lng: 116.850, type: "Emas", color: "text-yellow-600", icon: "fa-coins" },
+            { id: 15, nama: "Weda, Halmahera Tengah", komoditas: "Nikel", pt: "PT Weda Bay Nickel", lat: 0.450, lng: 127.950, type: "Nikel", color: "text-teal-600", icon: "fa-gem" },
+            { id: 16, nama: "Grasberg, Mimika, Papua", komoditas: "Emas, tembaga, perak", pt: "PT Freeport Indonesia", lat: -4.053, lng: 137.116, type: "Emas", color: "text-yellow-500", icon: "fa-coins" },
+            { id: 17, nama: "Pulau Gag, Raja Ampat", komoditas: "Nikel", pt: "PT Gag Nikel (Antam)", lat: -0.450, lng: 129.850, type: "Nikel", color: "text-teal-600", icon: "fa-gem" }
+        ];
+
+        // ==========================================
+        // 2. INISIALISASI PETA (Leaflet.js)
+        // ==========================================
+        const map = L.map('map', { zoomControl: false }).setView([-2.5, 118.0], 5); // Center on Indonesia
+
+        // Custom Zoom Control position
+        L.control.zoom({ position: 'topright' }).addTo(map);
+
+        // Add Base Tile Layer (CartoDB Positron for cleaner look)
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(map);
+
+        let markersLayer = L.layerGroup().addTo(map);
+
+        // Function to create and render markers
+        function renderMarkers(filterType = 'Semua') {
+            markersLayer.clearLayers();
+
+            tambangData.forEach(data => {
+                if (filterType === 'Semua' || data.type === filterType || (filterType === 'Lainnya' && !['Emas', 'Batu Bara', 'Nikel', 'Migas'].includes(data.type))) {
+                    
+                    // Create custom HTML icon using Tailwind and FontAwesome
+                    const customIcon = L.divIcon({
+                        className: 'custom-div-icon',
+                        html: `<div class="marker-pin"><i class="fa-solid ${data.icon} ${data.color}"></i></div>`,
+                        iconSize: [30, 30],
+                        iconAnchor: [15, 15],
+                        popupAnchor: [0, -15]
+                    });
+
+                    // Popup Content
+                    const popupContent = `
+                        <div class="p-2 min-w-[200px]">
+                            <h3 class="font-bold text-gray-800 text-sm border-b pb-1 mb-2">${data.nama}</h3>
+                            <p class="text-xs text-gray-600 mb-1"><span class="font-semibold">Komoditas:</span> ${data.komoditas}</p>
+                            <p class="text-xs text-gray-600"><span class="font-semibold">Perusahaan:</span> ${data.pt}</p>
+                            <span class="mt-2 inline-block px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-[10px] font-bold border border-blue-100">
+                                <i class="fa-solid fa-map-pin mr-1"></i>IPS Kelas 8
+                            </span>
+                        </div>
+                    `;
+
+                    L.marker([data.lat, data.lng], { icon: customIcon })
+                        .bindPopup(popupContent)
+                        .addTo(markersLayer);
+                }
+            });
+        }
+
+        // Initial render
+        renderMarkers();
+
+        // ==========================================
+        // 3. LOGIKA FILTER PETA
+        // ==========================================
+        function filterMap(type) {
+            // Update button styles
+            const buttons = document.querySelectorAll('.filter-btn');
+            buttons.forEach(btn => {
+                // Reset styles
+                btn.className = "filter-btn bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-semibold transition hover:bg-gray-200";
+                
+                // Set active style
+                if (btn.innerText === type) {
+                    if(type === 'Semua') btn.classList.add('bg-blue-600', 'text-white', 'hover:bg-blue-700');
+                    if(type === 'Emas') btn.classList.add('bg-yellow-500', 'text-white', 'hover:bg-yellow-600');
+                    if(type === 'Batu Bara') btn.classList.add('bg-gray-800', 'text-white', 'hover:bg-black');
+                    if(type === 'Nikel') btn.classList.add('bg-teal-600', 'text-white', 'hover:bg-teal-700');
+                    if(type === 'Migas') btn.classList.add('bg-blue-800', 'text-white', 'hover:bg-blue-900');
+                }
+            });
+
+            // Re-render map markers based on filter
+            renderMarkers(type);
+        }
+
+        // ==========================================
+        // 4. LOGIKA KUIS MINI
+        // ==========================================
+        function checkAnswer(answer, btnElement) {
+            const resultEl = document.getElementById('quiz-result');
+            const allBtns = document.querySelectorAll('#quiz-options button');
+            
+            // Disable all buttons after clicking
+            allBtns.forEach(b => {
+                b.disabled = true;
+                b.classList.add('opacity-50', 'cursor-not-allowed');
+            });
+
+            resultEl.classList.remove('hidden');
+            
+            if(answer === 'Sulawesi Tenggara') {
+                btnElement.classList.replace('bg-white', 'bg-green-100');
+                btnElement.classList.add('border-green-500', 'text-green-800');
+                resultEl.innerHTML = '<i class="fa-solid fa-check-circle text-green-500 mr-1"></i> Benar! Aspal alam terbesar ada di Pulau Buton, Sulawesi Tenggara.';
+                resultEl.className = "text-sm font-bold mt-3 text-green-600";
+            } else {
+                btnElement.classList.replace('bg-white', 'bg-red-100');
+                btnElement.classList.add('border-red-500', 'text-red-800');
+                resultEl.innerHTML = '<i class="fa-solid fa-times-circle text-red-500 mr-1"></i> Kurang tepat. Jawabannya adalah Sulawesi Tenggara (Pulau Buton).';
+                resultEl.className = "text-sm font-bold mt-3 text-red-600";
+            }
+        }
+
+        // ==========================================
+        // 5. INTEGRASI GEMINI AI CHATBOT
+        // ==========================================
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const chatBox = document.getElementById('chat-box');
+        
+        // System instruction for Gemini API
+        const systemInstruction = `Kamu adalah Asisten AI ramah untuk mata pelajaran IPS Kelas 8 di SMP Muhammadiyah 9 Jakarta. 
+Tugasmu adalah membantu siswa memahami materi "Persebaran Sumber Daya Alam (Pertambangan) di Indonesia".
+Gunakan bahasa Indonesia yang santai, edukatif, mudah dipahami remaja/siswa SMP, dan berikan dorongan semangat Islami secara tipis-tipis (seperti sapaan Assalamualaikum, Masya Allah, atau semangat belajar).
+Jawablah secara ringkas, padat, tidak lebih dari 2-3 paragraf pendek. 
+Jika siswa bertanya tentang lokasi tambang, arahkan mereka merujuk ke data berikut:
+- Emas/Tembaga: Grasberg (Papua), Batu Hijau (NTB), Pongkor (Jabar), dll.
+- Nikel: Sorowako (Sulsel), Kolaka (Sultra), Weda (Maluku Utara).
+- Batu Bara: Sangatta, Tabalong, Tanjung Enim.
+- Aspal: Pulau Buton.
+- Timah: Bangka Belitung.
+Jangan menjawab pertanyaan di luar konteks IPS, geografi, pendidikan, sejarah, atau sumber daya alam.`;
+
+        // Store chat history context
+        let chatHistory = [];
+
+        function appendMessage(sender, text) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = sender === 'user' ? 'flex items-start justify-end' : 'flex items-start';
+            
+            if (sender === 'user') {
+                msgDiv.innerHTML = `
+                    <div class="mr-3 bg-blue-600 text-white rounded-2xl rounded-tr-none px-4 py-2 shadow-sm text-sm max-w-[85%]">
+                        ${text}
+                    </div>
+                    <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 flex-shrink-0 mt-1">
+                        <i class="fa-solid fa-user text-sm"></i>
+                    </div>
+                `;
+            } else {
+                // Parse markdown basic (bold)
+                const formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                msgDiv.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0 mt-1">
+                        <i class="fa-solid fa-robot text-sm"></i>
+                    </div>
+                    <div class="ml-3 bg-white border border-gray-200 rounded-2xl rounded-tl-none px-4 py-2 shadow-sm text-sm text-gray-700 max-w-[85%] leading-relaxed">
+                        ${formattedText}
+                    </div>
+                `;
+            }
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const indicatorDiv = document.createElement('div');
+            indicatorDiv.id = 'typing-indicator';
+            indicatorDiv.className = 'flex items-start';
+            indicatorDiv.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0 mt-1">
+                    <i class="fa-solid fa-robot text-sm"></i>
+                </div>
+                <div class="ml-3 bg-white border border-gray-200 rounded-2xl rounded-tl-none px-4 py-3 shadow-sm typing-indicator flex items-center">
+                    <span></span><span></span><span></span>
+                </div>
+            `;
+            chatBox.appendChild(indicatorDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) indicator.remove();
+        }
+
+        // Handle Form Submit
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            // 1. Show user message
+            appendMessage('user', message);
+            chatInput.value = '';
+            chatInput.disabled = true;
+            
+            // Add to context history
+            chatHistory.push({ role: 'user', parts: [{ text: message }] });
+
+            // 2. Show AI typing animation
+            showTypingIndicator();
+
+            // 3. Call Gemini API
+            try {
+                // API key is empty as instructed by Canvas system prompt
+                const apiKey = ""; 
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                
+                const payload = {
+                    contents: chatHistory,
+                    systemInstruction: {
+                        parts: [{ text: systemInstruction }]
+                    }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                removeTypingIndicator();
+
+                if (data.candidates && data.candidates.length > 0) {
+                    const aiText = data.candidates[0].content.parts[0].text;
+                    appendMessage('ai', aiText);
+                    // Add AI response to context history
+                    chatHistory.push({ role: 'model', parts: [{ text: aiText }] });
+                } else {
+                    throw new Error("No response from AI");
+                }
+
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                removeTypingIndicator();
+                appendMessage('ai', "Maaf ya, Asisten AI sedang mengalami kendala jaringan. Coba sapa lagi beberapa saat ya! 🙏");
+                // Remove failed message from history
+                chatHistory.pop(); 
+            } finally {
+                chatInput.disabled = false;
+                chatInput.focus();
+            }
+        });
+    </script>
+</body>
+</html>
